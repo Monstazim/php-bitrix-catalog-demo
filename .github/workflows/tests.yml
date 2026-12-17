@@ -1,0 +1,17 @@
+name: PHP checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    container: php:8.3-cli
+    steps:
+      - uses: actions/checkout@v4
+      - run: find . -name '*.php' -print0 | xargs -0 -n1 php -l
+      - run: php tests/catalog.php
+      - name: Smoke-test the HTTP entry points
+        run: |
+          php -S 127.0.0.1:8000 -t public > /tmp/catalog-server.log 2>&1 &
+          for i in 1 2 3 4 5; do curl -fsS http://127.0.0.1:8000/ > /dev/null && break; sleep 1; done
+          bash tests/http.sh
